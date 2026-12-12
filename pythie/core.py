@@ -104,53 +104,59 @@ class Pythie:
     def divine(self, question: str, context: Dict[str, Any] = None) -> str:
         """
         Méthode principale de consultation oraculaire.
-
-        :param question: La question posée par le visiteur.
-        :param context:  Contexte optionnel (session, métadonnées).
-        :return:         Réponse oraculaire — pertinente en surface, vide en fond.
         """
-        context = context or {}
+        context = context if context is not None else {}
+
+        # Une consultation = une unité
         context["consultation_count"] = context.get("consultation_count", 0) + 1
         n = context["consultation_count"]
-        logger.info("Consultation — Q: %s | Context: %s", question, context)
-        context["consultation_count"] = context.get("consultation_count", 0) + 1
 
-        # 0.0 au début, puis monte progressivement jusqu’à 1.0
+        # Dérive progressive de l'Oracle
         drift = min(1.0, max(0.0, (n - 5) / 15))
         context["drift"] = drift
         drift_level = int(round(drift * 10))
 
-
-
-
-        # --- Validation et assainissement ---
+        # Validation et assainissement
         try:
             question = self.security.validate_and_sanitize(question)
         except ValueError as exc:
             logger.error("Question invalide : %s", exc)
             return "L'Oracle n'a pas entendu votre question. Reformulez-la, ou pas."
 
-        # --- Pré-traitement par les plugins ---
+        # Pré-traitement par les plugins
         for plugin in self.plugins:
             try:
                 context = plugin.pre_process(question, context)
             except Exception as exc:
-                logger.warning("Plugin %s — erreur pre_process : %s", plugin.name, exc)
+                logger.warning(
+                    "Plugin %s — erreur pre_process : %s",
+                    plugin.name, exc
+                )
 
-        # --- Génération de réponse multi-niveaux ---
+        logger.info(
+            "Consultation %s — Q: %s | Context: %s",
+            n, question, context
+        )
+
+        # Génération de réponse
         response = self._generate_multilevel_response(question, context)
+
         import time
         time.sleep(random.uniform(0.8, 1.8))
 
-        # --- Post-traitement par les plugins ---
+        # Post-traitement par les plugins
         for plugin in self.plugins:
             try:
                 response = plugin.post_process(response, context)
             except Exception as exc:
-                logger.warning("Plugin %s — erreur post_process : %s", plugin.name, exc)
+                logger.warning(
+                    "Plugin %s — erreur post_process : %s",
+                    plugin.name, exc
+                )
+
+        logger.info("Réponse finale : %s", response)
 
         return response
-
     # ------------------------------------------------------------------
     # Génération interne
     # ------------------------------------------------------------------

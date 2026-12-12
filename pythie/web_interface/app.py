@@ -220,7 +220,6 @@ def handle_oracle_request(data):
         ctx = {"consultation_count": 0}
         SESSIONS[request.sid] = ctx
 
-    ctx["consultation_count"] = ctx.get("consultation_count", 0) + 1
 
     response = pythie.divine(question, context=ctx)
     emit("oracle_response", {"response": response})
@@ -239,6 +238,15 @@ def on_disconnect():
 # Point d'entrée
 # ---------------------------------------------------------------------------
 
-if __name__ == "__main__":
+def main():
     logging.basicConfig(level=logging.INFO)
-    socketio.run(app, host="0.0.0.0", port=5000, debug=True)
+    socketio.run(
+        app,
+        host="0.0.0.0",
+        port=5000,
+        debug=True
+    )
+
+
+if __name__ == "__main__":
+    main()
